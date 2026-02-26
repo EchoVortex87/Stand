@@ -1,0 +1,104 @@
+-- PolSec Hosted Stand Script - Only Mosasauru_Account can use Kick!
+local player = game.Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local Debris = game:GetService("Debris")
+
+local owner = getgenv().Owner or "ocean"
+local following = false
+local loopkillTarget = nil
+
+local function getOwnerPlr()
+    for _, p in pairs(game.Players:GetPlayers()) do
+        if p.Name:lower() == owner:lower() then return p end
+    end
+    return nil
+end
+
+-- Normal follow
+RunService.Heartbeat:Connect(function()
+    if not following or loopkillTarget or not owner then return end
+    local op = getOwnerPlr()
+    if op and op.Character and op.Character:FindFirstChild("HumanoidRootPart") then
+        local targetPos = op.Character.HumanoidRootPart.Position + op.Character.HumanoidRootPart.CFrame.LookVector * -6 + Vector3.new(4, 3, 0)
+        if player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+            player.Character.HumanoidRootPart.CFrame = CFrame.new(targetPos, op.Character.HumanoidRootPart.Position)
+        end
+    end
+end)
+
+-- Loopkill loop
+task.spawn(function()
+    while true do
+        task.wait(0.35)
+        if loopkillTarget then
+            local targetPlr = nil
+            for _, p in pairs(game.Players:GetPlayers()) do
+                if p.Name:lower() == loopkillTarget:lower() and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    targetPlr = p break
+                end
+            end
+            if targetPlr and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+                player.Character.HumanoidRootPart.CFrame = targetPlr.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,4)
+                local bv = Instance.new("BodyVelocity")
+                bv.MaxForce = Vector3.new(1e6,1e6,1e6)
+                bv.Velocity = (targetPlr.Character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Unit * 160 + Vector3.new(0,40,0)
+                bv.Parent = player.Character.HumanoidRootPart
+                Debris:AddItem(bv, 0.35)
+            end
+        end
+    end
+end)
+
+-- Commands from MAIN chat (Kick! only works for Mosasauru_Account)
+game.Players.PlayerAdded:Connect(function(plr)
+    plr.Chatted:Connect(function(msg)
+        if plr.Name:lower() ~= owner:lower() then return end
+        msg = msg:lower()
+        
+        if msg == "summon!" then
+            following = true
+            loopkillTarget = nil
+        elseif msg == "dismiss!" then
+            following = false
+            loopkillTarget = nil
+        elseif msg == "punch!" then
+            local closest = nil local dist = math.huge
+            for _, p in pairs(game.Players:GetPlayers()) do
+                if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local d = (p.Character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Magnitude
+                    if d < dist then dist = d closest = p end
+                end
+            end
+            if closest then
+                player.Character.HumanoidRootPart.CFrame = closest.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,5)
+            end
+        elseif msg:find("loopkill ") then
+            loopkillTarget = msg:gsub("loopkill ", "")
+            following = false
+        elseif msg == "unloopkill" or msg == "stop" then
+            loopkillTarget = nil
+            
+        -- ONLY Mosasauru_Account can use this
+        elseif plr.Name == "Mosasauru_Account" and msg == "kick!" then
+            local closest = nil local dist = math.huge
+            for _, p in pairs(game.Players:GetPlayers()) do
+                if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+                    local d = (p.Character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Magnitude
+                    if d < dist then dist = d closest = p end
+                end
+            end
+            if closest then
+                player.Character.HumanoidRootPart.CFrame = closest.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,3)
+                local bv = Instance.new("BodyVelocity")
+                bv.MaxForce = Vector3.new(1e6,1e6,1e6)
+                bv.Velocity = (closest.Character.HumanoidRootPart.Position - player.Character.HumanoidRootPart.Position).Unit * 250 + Vector3.new(0,80,0)
+                bv.Parent = player.Character.HumanoidRootPart
+                Debris:AddItem(bv, 0.5)
+                print("👟 KICKED " .. closest.Name .. " (only Mosasauru_Account can do this)")
+            end
+        end
+    end)
+end)
+
+print("✅ Stand loaded - Owner: " .. owner)
+print("Only Mosasauru_Account can use Kick!")
